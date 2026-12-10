@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.vscode/
+.idea/
+
+# outputs, data and model files are not part of the repository
+logs/
+data/
+*.pt
+*.pth
+*.onnx
+*.mp4
