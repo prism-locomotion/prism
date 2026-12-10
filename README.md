@@ -9,36 +9,62 @@ on slopes, stairs, blocks and rough ground. The phase relations between the limb
 *gait identity* and are held fixed. The terrain policy adapts only the *motion shape*, that is, the amplitudes and
 offsets of a Fourier latent command, and adds a bounded joint residual.
 
-## What is in this repository
+## Release status
 
-This is a first release. It contains the two parts of the method that describe and measure a gait.
+The code is released in stages. The full training and evaluation code is **coming soon**.
 
-| Part | Where | Purpose |
+| Part | Where | Status |
 | --- | --- | --- |
-| Per-part phase map | `prism/phase_map/`, `scripts/check_phase_map.py` | One Fourier phase, amplitude and offset per limb and for the torso with a shared stride frequency, and the phase relations between the limbs. |
-| Gait metrics | `prism/gait/`, `scripts/check_gait_metrics.py` | Strides, touchdown phases and gait templates from foot contacts. Gait match, TF<sub>phase</sub>, JointSuccess, cost of transport and limb-motion similarity of a controller. |
+| Per-part phase map | `prism/phase_map/`, `scripts/check_phase_map.py` | Released |
+| Gait metrics | `prism/gait/`, `scripts/check_gait_metrics.py` | Released |
+| Fourier latent dynamics and command generator | `prism/fld/`, `prism/envs/skill/latent.py`, `prism/gait/command_generator.py`, `scripts/check_latent_command.py` | Released |
+| Terrain policy: gait identity and motion shape, gait rewards | `prism/envs/terrain/`, `prism/phase_map/online.py` | Released |
+| Simulation environment, skill policy, PPO and training scripts | | Coming soon |
+| Student controller (distillation) | | Coming soon |
+| Retargeting of the dog motion capture | | Coming soon |
+| Evaluation scripts | | Coming soon |
 
-The training code, the motion data and the trained weights are not part of this release.
+The trained weights and the retargeted motion data are not released.
+
+The released parts follow Sec. 4 of the paper.
+
+- **Per-part phase map.** One Fourier phase, amplitude and offset per limb and for the torso with a shared stride
+  frequency, and the phase relations between the limbs. It gives the gait templates and the phase-relation reward.
+- **Gait metrics.** Strides, touchdown phases and gait templates from foot contacts. Gait match, TF<sub>phase</sub>,
+  JointSuccess, cost of transport and limb-motion similarity of a controller.
+- **Fourier latent command.** The Fourier Latent Dynamics model (`prism/fld/fld.py`), the conversion between its
+  phase, frequency, amplitude and offset and the policy observation (`LatentCodec`), and the command generator that
+  maps a gait, a velocity command and the stride clock to the latent command.
+- **Terrain policy.** `prism/envs/terrain/terrain_env.py` shows how the gait identity is kept and the motion shape is
+  adapted. The stride clock runs at the stride frequency of the dog data, the phases and frequencies of the latent
+  command reach the skill policy unchanged, and the action of the terrain policy is a bounded modulation of the
+  amplitudes and offsets plus a joint residual within ±0.5 rad. The same file holds the two gait rewards, the
+  contact-template reward and the phase-relation reward computed online from the robot's own motion
+  (`prism/phase_map/online.py`). The configuration with all reward weights is in `terrain_config.py`. These two files
+  build on the simulation environment, which comes with the full release, and need Isaac Gym to run.
 
 ## Installation
 
-The code needs Python 3.8 or newer with NumPy and PyTorch. A GPU and a simulator are not required.
+The released code needs Python 3.8 or newer with NumPy and PyTorch. The checks need no GPU and no simulator.
 
 ```bash
 git clone https://github.com/prism-locomotion/prism.git && cd prism
 pip install -e .
 ```
 
-Two checks run on synthetic signals and need no data:
+Three checks run on synthetic signals and need no data:
 
 ```bash
 python scripts/check_phase_map.py
 python scripts/check_gait_metrics.py
+python scripts/check_latent_command.py
 ```
 
 The first one fits synthetic leg signals and prints the accuracy of the shared frequency and of the phases, and the
 invariance of the relative phases to a time shift of the window. The second one generates the foot contacts of a walk,
-a pace and a trot and scores each of them against the three gait templates.
+a pace and a trot and scores each of them against the three gait templates. The third one reads back the frequency,
+amplitude and offset of synthetic latent curves and checks that the shape modulation of the terrain policy leaves the
+phases and frequencies of the latent command unchanged.
 
 ## Per-part phase map
 
@@ -124,6 +150,7 @@ templates from other contact data, use `extract_strides` and `build_templates` i
 
 The code is released under the BSD 3-Clause licence (`LICENSE`).
 
-The leg dimensions of the Go2 follow the robot description of
+`prism/fld/` is a re-implementation of Fourier Latent Dynamics (Li et al., ICLR 2024,
+[mit-biomimetics/fld](https://github.com/mit-biomimetics/fld)). The leg dimensions of the Go2 follow the robot description of
 [unitree_ros](https://github.com/unitreerobotics/unitree_ros). The gait templates were measured on the dog motion
 capture of Zhang et al. (SIGGRAPH 2018) and of Han et al. (2024).
